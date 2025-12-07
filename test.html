@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Web Shooter Concept - Coming Soon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; }
+        
+        /* Overlay for Coming Soon text */
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #coming-soon {
+            /* Adjusted margin-top to move text down */
+            margin-top: 80px; 
+            font-size: 4em;
+            color: #FFD700; 
+            text-shadow: 4px 4px 6px #000000;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            font-family: 'Metal Mania', cursive; 
+        }
+        
+        /* Instructions panel */
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(148, 0, 211, 0.7);
+            padding: 10px 15px; 
+            border-radius: 8px;
+            font-size: 1.5em;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 10;
+            text-align: center;
+            width: max-content; 
+        }
+        
+        /* About Panel Styles */
+        #about-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            color: #1A1A1A;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            font-family: sans-serif;
+            text-align: center;
+            z-index: 20;
+            width: 300px;
+            display: none;
+            pointer-events: auto;
+        }
+        #about-panel h2 {
+            margin-top: 0;
+            color: #DC143C;
+            font-family: 'Metal Mania', cursive;
+            font-size: 2em;
+        }
+        #about-panel p {
+            font-size: 1.1em;
+            line-height: 1.4;
+        }
+        #about-panel span {
+            font-weight: bold;
+            color: #000000;
+        }
+    </style>
+</head>
+<body>
+    <div id="overlay">
+        <div id="coming-soon">COMING SOON</div>
+    </div>
+
+    <div id="instructions">
+        WASD to **Spin** Viewpoint<br>
+        🔄 Press **T** to **Toggle Shape Spin** 🔄<br>
+        💥 Press **C** to Change Color 💥<br>
+        ⭐ Press **Q** to Change Shape ⭐<br>
+        ℹ️ Press **I** for **About** Info ℹ️
+    </div>
+
+    <div id="about-panel">
+        <h2>About This Project</h2>
+        <p>This interactive placeholder was created as an experiment in real-time 3D web graphics.</p>
+        <p><strong>More coming soon!</strong></p>
+        <p>Press **I** to close.</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- SCENE SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Basic Lighting
+        const ambientLight = new THREE.AmbientLight(0x404040);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        directionalLight.position.set(1, 1, 1).normalize();
+        scene.add(directionalLight);
+
+        // --- DOM ELEMENT REFERENCES ---
+        const comingSoonText = document.getElementById('coming-soon');
+        const aboutPanel = document.getElementById('about-panel'); 
+
+        // --- CAMERA SETUP ---
+        let radius = 15;
+        let angleX = 0;
+        let angleY = 0;
+        const rotationSpeed = 0.05;
+        const target = new THREE.Vector3(0, 0, -10);
+
+        function updateCameraPosition() {
+            camera.position.x = target.x + radius * Math.sin(angleX);
+            camera.position.z = target.z + radius * Math.cos(angleX);
+            camera.position.y = target.y + radius * Math.sin(angleY);
+            camera.lookAt(target);
+        }
+        updateCameraPosition();
+
+
+        // --- SHAPE SETUP ---
+        const SIZE = 7; 
+        let object; 
+        let isSpinning = false; 
+
+        const material = new THREE.MeshBasicMaterial({ color: 0xDC143C, wireframe: true });
+        
+        const geometries = [
+            { name: 'Cube', create: () => new THREE.BoxGeometry(SIZE, SIZE, SIZE) },
+            { name: 'Sphere', create: () => new THREE.SphereGeometry(SIZE / 2, 32, 32) },
+            { name: 'Torus', create: () => new THREE.TorusGeometry(SIZE / 2, 1, 16, 100) } 
+        ];
+        let shapeIndex = 0;
+
+        function changeShape(index) {
+            if (object) {
+                scene.remove(object);
+                object.geometry.dispose(); 
+            }
+
+            const geometryCreator = geometries[index];
+            object = new THREE.Mesh(geometryCreator.create(), material);
+            object.position.copy(target);
+            scene.add(object);
+            
+            console.log(`Shape changed to: ${geometryCreator.name}`);
+        }
+        
+        changeShape(shapeIndex); 
+
+
+        // --- COLOR CHANGE LOGIC ---
+        const colors = [
+            0xDC143C, 0x1E90FF, 0xFFD700, 0x9400D3, 
+            0x00FF00, 0xFFA500, 0x00FFFF, 0xFF00FF
+        ]; 
+        let colorIndex = 0;
+
+        function changeCubeColor(hexColor) {
+            object.material.color.set(hexColor);
+            
+            const cssColor = `#${hexColor.toString(16).padStart(6, '0')}`;
+            comingSoonText.style.color = cssColor;
+            
+            console.log(`Color changed to: ${cssColor}`);
+        }
+        
+        changeCubeColor(colors[0]);
+
+
+        // --- PLACEHOLDERS ---
+        function switchWeapon(type) {
+            console.log(`Weapon switched to: ${type}`);
+        }
+        function driveCar(direction) {
+            console.log(`Attempting to drive car: ${direction}`);
+        }
+        function setupAR() {
+            console.log("AR Setup function placeholder. Requires WebXR for actual AR.");
+        }
+        setupAR();
+
+        // --- GAME LOOP (Animation) ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isSpinning && object) {
+                object.rotation.y += 0.01;
+                object.rotation.x += 0.005;
+            }
+
+            updateCameraPosition();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- USER INPUT / CONTROLS ---
+        window.addEventListener('keydown', (event) => {
+            const key = event.key.toLowerCase();
+            
+            // Toggle About Panel
+            if (key === 'i') {
+                const isHidden = aboutPanel.style.display === 'none' || aboutPanel.style.display === '';
+                aboutPanel.style.display = isHidden ? 'block' : 'none';
+                return;
+            }
+            
+            // If the About panel is visible, ignore other controls
+            if (aboutPanel.style.display === 'block') {
+                return;
+            }
+
+
+            switch (key) {
+                // WASD Rotation Controls:
+                case 'a':
+                    angleX += rotationSpeed;
+                    break;
+                case 'd':
+                    angleX -= rotationSpeed;
+                    break;
+                case 'w':
+                    angleY = Math.min(angleY + rotationSpeed, 1.2); 
+                    break;
+                case 's':
+                    angleY = Math.max(angleY - rotationSpeed, -1.2); 
+                    break;
+                
+                // Toggle Spinning
+                case 't':
+                    isSpinning = !isSpinning;
+                    console.log(`Automatic Spinning is now: ${isSpinning ? 'ON' : 'OFF'}`);
+                    break;
+
+                // Color and Shape Controls:
+                case 'c':
+                    colorIndex = (colorIndex + 1) % colors.length;
+                    changeCubeColor(colors[colorIndex]);
+                    break;
+                case 'q':
+                    shapeIndex = (shapeIndex + 1) % geometries.length;
+                    changeShape(shapeIndex);
+                    break;
+            }
+            
+            // Zoom controls (Z/X) and Weapon Placeholders (1/2/3)
+            const moveSpeed = 0.5;
+            if (key === 'z') radius = Math.max(radius - moveSpeed, 5);
+            if (key === 'x') radius = Math.min(radius + moveSpeed, 40);
+            if (key === '1') switchWeapon('Pistol');
+            if (key === '2') switchWeapon('AR');
+            if (key === '3') switchWeapon('Sniper');
+        });
+
+        // Handle window resizing
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
